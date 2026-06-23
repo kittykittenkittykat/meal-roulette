@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘 뭐 먹지?</title>
+<style>
+  /* ===== 메뉴 목록은 아래 JavaScript의 MENUS 부분에서 바꾸면 됩니다 ===== */
+
+  :root{
+    --bg: #fff7ec;
+    --card: #ffffff;
+    --ink: #2c2117;
+    --sub: #9b8b78;
+    --accent: #e8612d;
+    --accent-soft: #ffe6d8;
+    --line: #f0e4d4;
+  }
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+  html,body{ height: 100%; }
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
+                 "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background:
+      radial-gradient(120% 80% at 50% -10%, #fff 0%, var(--bg) 55%, #ffeede 100%);
+    color: var(--ink);
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card{
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: 40px 32px 36px;
+    box-shadow: 0 30px 60px -28px rgba(120,70,30,.35);
+    text-align: center;
+  }
+  .eyebrow{
+    font-size: 13px;
+    letter-spacing: .18em;
+    color: var(--accent);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  h1{
+    margin-top: 8px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .hint{
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--sub);
+  }
+  .stage{
+    margin: 34px 0 30px;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .plate{
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 2px dashed #f3b79a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 60px;
+    line-height: 1;
+    transition: transform .15s ease;
+  }
+  .plate.pop{ transform: scale(1.08); }
+  .result{
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    min-height: 34px;
+  }
+  .result .placeholder{ color: var(--sub); font-weight: 600; font-size: 20px; }
+  button{
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    font-size: 18px;
+    font-weight: 800;
+    font-family: inherit;
+    color: #fff;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform .08s ease, background .2s ease, box-shadow .2s ease;
+    box-shadow: 0 12px 24px -10px rgba(232,97,45,.7);
+  }
+  button:hover{ background: #d8521f; }
+  button:active{ transform: translateY(2px); }
+  button:disabled{ background: #f0b9a3; cursor: default; box-shadow: none; }
+  button:focus-visible{ outline: 3px solid #2c2117; outline-offset: 3px; }
+  .count{
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--sub);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .plate, button{ transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <p class="eyebrow">Lunch Roulette</p>
+    <h1>오늘 뭐 먹지?</h1>
+    <p class="hint">버튼을 누르면 메뉴를 하나 골라드려요</p>
+
+    <div class="stage">
+      <div class="plate" id="plate">🍽️</div>
+      <div class="result" id="result"><span class="placeholder">아직 안 정해졌어요</span></div>
+    </div>
+
+    <button id="spin">메뉴 뽑기</button>
+    <p class="count" id="count"></p>
+  </main>
+
+<script>
+  // ===== 여기 메뉴를 자유롭게 바꾸세요 (이모지는 없어도 됩니다) =====
+  const MENUS = [
+    { name: "김치찌개",   emoji: "🥘" },
+    { name: "돈까스",     emoji: "🍱" },
+    { name: "국밥",       emoji: "🍲" },
+    { name: "제육볶음",   emoji: "🍳" },
+    { name: "마라탕",     emoji: "🌶️" },
+    { name: "냉면",       emoji: "🍜" },
+    { name: "햄버거",     emoji: "🍔" },
+    { name: "초밥",       emoji: "🍣" },
+    { name: "비빔밥",     emoji: "🍚" },
+    { name: "라면",       emoji: "🍜" },
+    { name: "쌀국수",     emoji: "🍲" },
+    { name: "짜장면",     emoji: "🍝" },
+    { name: "짬뽕",       emoji: "🌶️" },
+    { name: "떡볶이",     emoji: "🥢" },
+    { name: "부대찌개",   emoji: "🍲" },
+    { name: "카레",       emoji: "🍛" },
+    { name: "파스타",     emoji: "🍝" },
+    { name: "샐러드",     emoji: "🥗" },
+    { name: "순두부찌개", emoji: "🥘" },
+    { name: "칼국수",     emoji: "🍜" },
+    { name: "피자",       emoji: "🍕" },
+    { name: "치킨",       emoji: "🍗" },
+    { name: "우동",       emoji: "🍲" },
+    { name: "닭갈비",     emoji: "🍗" }
+  ];
+  // ================================================================
+
+  const plate  = document.getElementById("plate");
+  const result = document.getElementById("result");
+  const spin   = document.getElementById("spin");
+  const count  = document.getElementById("count");
+  count.textContent = "후보 메뉴 " + MENUS.length + "개";
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function pick(){
+    return MENUS[Math.floor(Math.random() * MENUS.length)];
+  }
+
+  function reveal(menu){
+    plate.textContent  = menu.emoji;
+    result.textContent = menu.name;
+    plate.classList.add("pop");
+    setTimeout(() => plate.classList.remove("pop"), 160);
+  }
+
+  spin.addEventListener("click", () => {
+    if (reduceMotion){
+      reveal(pick());
+      return;
+    }
+    spin.disabled = true;
+    spin.textContent = "고르는 중…";
+    let ticks = 0;
+    const total = 14;                 // 몇 번 휙휙 돌릴지
+    const timer = setInterval(() => {
+      const m = pick();
+      plate.textContent  = m.emoji;
+      result.textContent = m.name;
+      ticks++;
+      if (ticks >= total){
+        clearInterval(timer);
+        reveal(pick());               // 마지막에 최종 결정
+        spin.disabled = false;
+        spin.textContent = "다시 뽑기";
+      }
+    }, 80);
+  });
+</script>
+</body>
+</html>
